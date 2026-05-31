@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculus in Malaysian Food Security: FFB Growth Rates</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #e8f5e9;
+            --secondary: #c62828;
+            --text: #333;
+            --bg: #f5f7f8;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        h1 {
+            color: var(--primary);
+            margin-top: 0;
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 10px;
+        }
+
+        .badge {
+            background-color: var(--primary-light);
+            color: var(--primary);
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        @media (min-width: 768px) {
+            .grid { grid-template-columns: 1.2fr 0.8fr; }
+        }
+
+        .card {
+            background: #fafafa;
+            border-left: 5px solid var(--primary);
+            padding: 15px;
+            border-radius: 4px;
+        }
+
+        .math-box {
+            background: #263238;
+            color: #eceff1;
+            padding: 15px;
+            border-radius: 6px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .math-box .derivative { color: #ff8a80; }
+        .math-box .function { color: #a7ffeb; }
+
+        .chart-container {
+            position: relative;
+            margin: 20px 0;
+            height: 400px;
+            width: 100%;
+        }
+
+        #interactive-panel {
+            background: #fff8e1;
+            border: 2px dashed #ffb300;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        .highlight-val {
+            font-size: 1.4em;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        footer {
+            margin-top: 30px;
+            font-size: 0.85em;
+            color: #666;
+            text-align: center;
+            width: 100%;
+        }
+        
+        footer a { color: var(--primary); text-decoration: none; }
+        footer a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <span class="badge">SFM: Food Security & Bioscience Analytics</span>
+    <h1>Derivatives in Action: Optimizing Oil Palm FFB Harvesting Cycles</h1>
+    
+    <div class="grid">
+        <div class="card">
+            <h3>The Bioscience Problem</h3>
+            <p>In Malaysia, maximizing Oil Palm Fresh Fruit Bunch (FFB) weight while ensuring oil quality is key to national food security and economic export stability. An FFB develops over roughly 20 weeks after pollination. If harvested too early, oil content is low; if too late, the fruit drops and fatty acid levels degrade.</p>
+            <p>By analyzing the <strong>rate of change (derivative)</strong> of bunch weight growth, plantation managers can identify the exact week of maximum growth acceleration and maturity inflection points to optimize labor and yield forecasting.</p>
+        </div>
+        <div>
+            <h3>Mathematical Modeling</h3>
+            <div class="math-box">
+                <strong>Growth Function $f(x)$:</strong><br>
+                <span class="function">f(x) = 25 / (1 + e^(-0.4 * (x - 10)))</span>
+                <br><br>
+                <strong>Derivative $f'(x)$ (Growth Rate):</strong><br>
+                <span class="derivative">f'(x) = (10 * e^(-0.4 * (x - 10))) / (1 + e^(-0.4 * (x - 10)))²</span>
+            </div>
+        </div>
+    </div>
+
+    <p style="font-style: italic; color: #555;">💡 <strong>Interactive Feature:</strong> Click anywhere on the chart line or grid to calculate the exact rate of biomass accumulation at that specific week.</p>
+
+    <div class="chart-container">
+        <canvas id="growthChart"></canvas>
+    </div>
+
+    <div id="interactive-panel">
+        <h3 style="margin-top:0; color: #b78103;">🔬 Real-time Derivative Calculator</h3>
+        <p id="calc-instruction">Click on the graph above to run calculations for a specific growth period.</p>
+        <div id="calc-result" style="display: none;">
+            <p>At <strong>Week <span id="res-week" class="highlight-val">0</span></strong>:</p>
+            <p>Predicted FFB Weight $f(x)$: <strong><span id="res-weight">0</span> kg</strong></p>
+            <p>Current Rate of Growth $f'(x)$: <strong><span id="res-rate" class="highlight-val">0</span> kg/week</strong></p>
+            <p id="res-explanation" style="font-weight: 500; color: #444; border-top: 1px solid #ffe082; padding-top: 10px;"></p>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <p>Data Paradigm modeled based on standard Malaysian MPOB (Malaysian Palm Oil Board) agronomic growth yield indices.<br>
+    Source Reference Framework: <a href="http://mpob.gov.my" target="_blank">mpob.gov.my</a> (Oil Palm Yield & Phenology Data Tracks).</p>
+</footer>
+
+<script>
+    // --- BIOSCIENCE MATH FUNCTIONS ---
+    // Logistic Growth Parameters modeled for Malaysian DxP oil palm variations
+    const L = 25;   // Maximum carrying capacity / final bunch weight in kg
+    const k = 0.4;  // Growth rate coefficient 
+    const x0 = 10;  // Inflection point (week of maximum growth speed)
+
+    // f(x) - Weight of FFB at week x
+    function f(x) {
+        return L / (1 + Math.exp(-k * (x - x0)));
+    }
+
+    // f'(x) - Rate of change of weight at week x
+    function fPrime(x) {
+        const expTerm = Math.exp(-k * (x - x0));
+        return (L * k * expTerm) / Math.pow(1 + expTerm, 2);
+    }
+
+    // --- GENERATE DATA POINTS ---
+    const weeks = [];
+    const weightData = [];
+    const rateData = [];
+
+    for (let w = 0; w <= 22; w += 0.5) {
+        weeks.push(w);
+        weightData.push(f(w).toFixed(2));
+        rateData.push(fPrime(w).toFixed(2));
+    }
+
+    // --- CHART.JS CONFIGURATION ---
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    const growthChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: weeks,
+            datasets: [
+                {
+                    label: 'FFB Weight f(x) [kg]',
+                    data: weightData,
+                    borderColor: '#2e7d32',
+                    backgroundColor: 'rgba(46, 125, 50, 0.1)',
+                    borderWidth: 3,
+                    yAxisID: 'y',
+                    fill: true,
+                    tension: 0.2
+                },
+                {
+                    label: "Growth Rate f'(x) [kg/week]",
+                    data: rateData,
+                    borderColor: '#c62828',
+                    borderWidth: 2,
+                    borderDash: [5, 5],
+                    yAxisID: 'y1',
+                    tension: 0.2
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+                duration: 2000,
+                easing: 'easeOutQuart'
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: 'Weeks Post-Pollination (Age of FFB)', font: { weight: 'bold' } }
+                },
+                y: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: 'Weight (kg)', font: { weight: 'bold', color: '#2e7d32' } },
+                    min: 0,
+                    max: 30
+                },
+                y1: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: { display: true, text: 'Growth Velocity (kg/week)', font: { weight: 'bold', color: '#c62828' } },
+                    min: 0,
+                    max: 3,
+                    grid: { drawOnChartArea: false } // Only keep grid lines for left axis
+                }
+            },
+            plugins: {
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            },
+            // Handle clicking on the chart to generate calculus insights
+            onClick: (e) => {
+                const points = growthChart.getElementsAtEventForMode(e, 'nearest', { intersect: false }, true);
+                if (points.length) {
+                    const firstPoint = points[0];
+                    const selectedWeek = growthChart.data.labels[firstPoint.index];
+                    
+                    updateInteractivePanel(selectedWeek);
+                }
+            }
+        }
+    });
+
+    // --- INTERACTIVE CALCULATOR & LAYMAN TRANSLATION ENGINE ---
+    function updateInteractivePanel(week) {
+        const weight = f(week);
+        const rate = fPrime(week);
+        
+        document.getElementById('calc-instruction').style.display = 'none';
+        document.getElementById('calc-result').style.display = 'block';
+        
+        document.getElementById('res-week').innerText = week;
+        document.getElementById('res-weight').innerText = weight.toFixed(2);
+        document.getElementById('res-rate').innerText = rate.toFixed(2);
+
+        let laymanExplanation = "";
+
+        if (week < 6) {
+            laymanExplanation = `🌱 **Early Lag Phase:** The bunch has just set. A growth rate of ${rate.toFixed(2)} kg/week means biomass is accumulating very slowly. Cells are dividing internally, but visible weight gain is minimal. Do not harvest!`;
+        } else if (week >= 6 && week < 10) {
+            laymanExplanation = `📈 **Exponential Surge:** The growth velocity is skyrocketing. At this point, every week matters immensely as the bunch draws maximum assimilation sugars from the palm canopy to build structure.`;
+        } else if (week >= 10 && week <= 11) {
+            laymanExplanation = `🚀 **Inflection Point (Peak Velocity):** At Week 10-11, the growth rate hits its absolute maximum ($f''(x) = 0$). The bunch is gaining weight faster right now (${rate.toFixed(2)} kg/week) than at any other period in its lifecycle.`;
+        } else if (week > 11 && week < 17) {
+            laymanExplanation = `🐢 **Decelerating Growth:** The bunch is still getting heavier (weight is ${weight.toFixed(2)} kg), but the *speed* of growth is slowing down. The fruits are shifting resources from growing larger to synthesizing palm oil inside the mesocarp.`;
+        } else {
+            laymanExplanation = `🌴 **Asymptotic Maturity Phase:** The growth rate has flattened out to almost zero (${rate.toFixed(2)} kg/week). The bunch has reached its maximum yield capacity (~${weight.toFixed(2)} kg). In the Malaysian oil palm sector, this flat rate indicates peak oil extraction potential (OER) and signals the ideal harvest execution window.`;
+        }
+
+        document.getElementById('res-explanation').innerHTML = laymanExplanation;
+    }
+</script>
+
+</body>
+</html>
